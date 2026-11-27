@@ -79,14 +79,29 @@ if not defined IP (
 goto autorizar
 
 :manual
-set /p IP=Digite o IP da TV Box (ex: 192.168.0.50) e aperte Enter:
-if "%IP%"=="" goto manual
-"%ADBEXE%" connect %IP%:5555
+set "IPM="
+set /p IPM=Digite o IP da TV Box (ex: 192.168.0.50) e aperte Enter: 
+if "%IPM%"=="" goto manual
+set "IP="
+call :tentar %IPM%
+if defined IP goto autorizar
+echo.
+echo  A TV Box RECUSOU a conexao pela rede.
+echo  Na TV Box, em Opcoes do desenvolvedor, ative "ADB por rede",
+echo  "Depuracao por rede" ou "Depuracao sem fio". So "Depuracao USB" nao basta.
+echo  Depois volte aqui e aperte qualquer tecla para tentar de novo.
+pause >nul
+set "IP="
+call :tentar %IPM%
+if defined IP goto autorizar
+goto procurar
 
 REM ---------- espera a autorizacao na TV ----------
 :autorizar
 echo.
 echo  TV Box encontrada: %IP%
+echo  Se a TV estiver mostrando o notebook, troque a entrada da TV
+echo  - botao INPUT ou Fonte - para o HDMI da TV Box para ver o aviso.
 echo  *** OLHE A TV: se aparecer "Permitir depuracao?", marque
 echo      "Sempre permitir" e aperte OK no controle. ***
 set /a T=0
