@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.net.wifi.WifiManager
 import android.provider.Settings
 import android.widget.Toast
 
@@ -20,6 +21,7 @@ object Launch {
     const val PKG_CHROME = "com.android.chrome"
     const val PKG_LIGHTNING = "acr.browser.barebones"
     private const val PKG_TV_SETTINGS = "com.android.tv.settings"
+    private const val PKG_MIRROR = "com.rockchip.wfd"
 
     private const val GOOGLE_URL = "https://www.google.com"
 
@@ -58,6 +60,25 @@ object Launch {
         }
         if (!start(ctx, Intent(Intent.ACTION_VIEW, uri))) {
             toast(ctx, ctx.getString(R.string.msg_no_browser))
+        }
+    }
+
+    /**
+     * Espelhamento (Miracast) pelo app de fábrica verificado no aparelho:
+     * com.rockchip.wfd/.WifiDisplayActivity (coleta Fase 2). Precisa do Wi-Fi ligado (Wi-Fi Direct).
+     */
+    fun openMirror(ctx: Context) {
+        val wifi = ctx.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+        if (wifi != null && !wifi.isWifiEnabled) {
+            toast(ctx, ctx.getString(R.string.msg_mirror_wifi_off))
+            openNetworkSettings(ctx)
+            return
+        }
+        val intent = Intent().setComponent(ComponentName(PKG_MIRROR, "$PKG_MIRROR.WifiDisplayActivity"))
+        if (isInstalled(ctx, PKG_MIRROR) && start(ctx, intent)) {
+            toast(ctx, ctx.getString(R.string.msg_mirror_hint))
+        } else {
+            toast(ctx, ctx.getString(R.string.msg_mirror_missing))
         }
     }
 

@@ -20,7 +20,11 @@
     <string name="card_not_installed">Não instalado</string>
 
     <string name="chip_apps">Apps</string>
+    <string name="chip_mirror">Espelhar celular</string>
     <string name="chip_network">Rede</string>
+    <string name="msg_mirror_wifi_off">Para espelhar o celular, ligue o Wi-Fi da TV Box. Abrindo as configurações de rede…</string>
+    <string name="msg_mirror_missing">Este aparelho não tem o app de espelhamento.</string>
+    <string name="msg_mirror_hint">No celular: Configurações › Conexão e compartilhamento › Transmitir. Escolha a TV Box.</string>
     <string name="chip_sound">Som</string>
     <string name="chip_display">Tela</string>
     <string name="chip_settings">Configurações</string>

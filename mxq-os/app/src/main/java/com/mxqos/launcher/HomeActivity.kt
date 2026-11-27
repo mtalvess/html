@@ -140,6 +140,7 @@ class HomeActivity : Activity() {
 
     private fun setupChips() {
         bindChip(R.id.chip_apps) { Launch.toast(this, getString(R.string.msg_apps_next_phase)) }
+        bindChip(R.id.chip_mirror) { Launch.openMirror(this) }
         bindChip(R.id.chip_network) { Launch.openNetworkSettings(this) }
         bindChip(R.id.chip_sound) { Launch.openSoundSettings(this) }
         bindChip(R.id.chip_display) { Launch.openDisplaySettings(this) }

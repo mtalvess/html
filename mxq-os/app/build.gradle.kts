@@ -12,8 +12,8 @@ android {
         // Aparelho alvo: Android 7.1.2 (API 25), confirmado no diagnóstico da Fase 1.
         minSdk = 25
         targetSdk = 25
-        versionCode = 3
-        versionName = "0.3.0-leve"
+        versionCode = 4
+        versionName = "0.4.0-espelhar"
     }
 
     signingConfigs {

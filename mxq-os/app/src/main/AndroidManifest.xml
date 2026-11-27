@@ -3,6 +3,8 @@
 
     <!-- Estado da conexão (cabo/Wi-Fi). Não pede localização: o nome da rede não é exibido. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Saber se o Wi-Fi está ligado antes de abrir o espelhamento (Miracast precisa do rádio Wi-Fi). -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
 
     <!-- TV sem touchscreen: o app não exige toque. -->
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />

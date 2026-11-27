@@ -134,6 +134,13 @@
             android:text="@string/chip_apps" />
 
         <TextView
+            android:id="@+id/chip_mirror"
+            style="@style/Chip"
+            android:layout_marginLeft="16dp"
+            android:drawableLeft="@drawable/ic_cast"
+            android:text="@string/chip_mirror" />
+
+        <TextView
             android:id="@+id/chip_network"
             style="@style/Chip"
             android:layout_marginLeft="16dp"
