@@ -51,6 +51,18 @@ plano alternativo (seção 6).
 Na primeira conexão a TV exibirá **"Permitir depuração?"** — confirme com o controle.
 Ao final, envie o arquivo `relatorio_mxq.txt` (pode commitá-lo em `diagnostico/` ou colar aqui).
 
+### 3.4 Capturar o erro na hora em que acontece
+Sintomas relatados (2026-11-27): **tela preta** na Netflix/Globoplay, **app fechando sozinho**
+e **lag** nos apps. Para ver a causa real, rode `capturar_erro.bat 192.168.X.Y` uma vez para
+cada app (netflix, globoplay), reproduza o problema na TV e aperte uma tecla no notebook.
+Será gerado `log_netflix.txt` / `log_globoplay.txt` com o registro do sistema, crashes e
+memória no momento da falha.
+
+O que cada sintoma costuma indicar no log (hipóteses a confirmar, não conclusões):
+- Tela preta: erros de `MediaCodec`, `MediaDrm`/`Widevine` ou de provisionamento DRM.
+- Fechamento: `lowmemorykiller`/`Kill`, `FATAL EXCEPTION` ou `ANR`.
+- Lag: pouca memória livre, CPU alta, muitos processos de fábrica em segundo plano.
+
 Muitas TV Boxes também aceitam ADB por **cabo USB A-A** na porta OTG, mas a rede é mais simples.
 
 ## 4. O que cada seção do relatório revela
