@@ -1,11 +1,16 @@
 #!/usr/bin/env sh
-# Gera dist/MXQ_Diagnostico.exe a partir dos scripts em diagnostico/.
+# Gera dist/MXQ_Diagnostico.exe e dist/MXQ_Otimizar.exe a partir de diagnostico/.
 set -e
 cd "$(dirname "$0")"
 rm -rf payload && mkdir payload
-cp ../diagnostico/MXQ_AUTOMATICO.bat ../diagnostico/mxq_diag.sh ../diagnostico/mxq_achar_ip.ps1 payload/
+cp ../diagnostico/MXQ_AUTOMATICO.bat ../diagnostico/MXQ_OTIMIZAR.bat ../diagnostico/mxq_diag.sh ../diagnostico/mxq_achar_ip.ps1 payload/
 [ -f go.mod ] || go mod init mxqdiag >/dev/null 2>&1
 mkdir -p ../dist
-GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o ../dist/MXQ_Diagnostico.exe .
+build() {
+  GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath \
+    -ldflags "-s -w -X main.batName=$2 -X main.dirName=MXQ_Diagnostico" -o "../dist/$1" .
+}
+build MXQ_Diagnostico.exe MXQ_AUTOMATICO.bat
+build MXQ_Otimizar.exe MXQ_OTIMIZAR.bat
 rm -rf payload
-sha256sum ../dist/MXQ_Diagnostico.exe
+sha256sum ../dist/*.exe
