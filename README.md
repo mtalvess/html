@@ -29,6 +29,7 @@ Comece por [`docs/FASE-01-diagnostico.md`](docs/FASE-01-diagnostico.md).
 
 ## Downloads (Windows)
 
+- **Tudo em um clique**: https://raw.githubusercontent.com/mtalvess/html/ccr-33af1329-ujb634/dist/MXQ_Tudo.exe
 - Instalar o MXQ OS: https://raw.githubusercontent.com/mtalvess/html/ccr-33af1329-ujb634/dist/MXQ_Instalar.exe
 - Hora certa automática: https://raw.githubusercontent.com/mtalvess/html/ccr-33af1329-ujb634/dist/MXQ_Hora.exe
 - Reparar Netflix/Globoplay: https://raw.githubusercontent.com/mtalvess/html/ccr-33af1329-ujb634/dist/MXQ_Reparar.exe
