@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Paleta escura do MXQ OS (Fase 4 pode ajustar). Cores sólidas: sem transparências empilhadas. -->
+    <!-- Paleta escura do MXQ OS (aprovada na prévia da Fase 4). Cores sólidas: sem transparências empilhadas. -->
     <color name="bg">#0B0D12</color>
     <color name="surface">#161A22</color>
     <color name="surface_focus">#222836</color>
@@ -8,4 +8,7 @@
     <color name="text_secondary">#9AA3B2</color>
     <color name="accent">#5B8CFF</color>
     <color name="focus_ring">#FFFFFF</color>
+    <color name="status_ok">#4CC38A</color>
+    <color name="status_warn">#E5B454</color>
+    <color name="status_off">#E5675B</color>
 </resources>

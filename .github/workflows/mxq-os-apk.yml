@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write   # publicar o APK de teste em uma Release (link de download direto)
 
 jobs:
   build:
@@ -30,6 +30,18 @@ jobs:
           name: mxq-os-debug-apk
           path: mxq-os/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+      - name: Publicar APK de teste (link direto)
+        if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/ccr-33af1329-ujb634'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp mxq-os/app/build/outputs/apk/debug/app-debug.apk MXQ_OS.apk
+          if ! gh release view mxq-os-teste >/dev/null 2>&1; then
+            gh release create mxq-os-teste --target "$GITHUB_SHA" --prerelease \
+              --title "MXQ OS - versao de teste" \
+              --notes "APK de teste montado automaticamente. Instale pela TV Box com o MXQ_Instalar.exe."
+          fi
+          gh release upload mxq-os-teste MXQ_OS.apk --clobber
       - uses: actions/upload-artifact@v4
         if: always()
         with:

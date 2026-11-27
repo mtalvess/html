@@ -5,3 +5,4 @@ local.properties
 .idea/
 *.keystore
 *.jks
+!keystore/mxq-debug.keystore

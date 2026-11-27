@@ -1,15 +1,172 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Sem fundo próprio: o fundo vem do tema (windowBackground), evitando desenhar a tela duas vezes. -->
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!--
+  Tela inicial do MXQ OS (Fase 5). Tela de 1280x720 a 160 dpi: 1 dp = 1 px.
+  Sem fundo nas Views: o fundo vem do tema (windowBackground), sem desenhar a tela duas vezes.
+  clipChildren=false: o card em foco cresce 8% sem ser cortado pelos vizinhos.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    android:orientation="vertical"
+    android:paddingLeft="48dp"
+    android:paddingTop="36dp"
+    android:paddingRight="48dp"
+    android:paddingBottom="28dp">
+
+    <!-- Barra superior: marca e conexão -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_launcher" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="12dp"
+            android:layout_weight="1"
+            android:fontFamily="sans-serif-medium"
+            android:letterSpacing="0.04"
+            android:text="@string/app_name"
+            android:textColor="@color/text_primary"
+            android:textSize="24sp" />
+
+        <View
+            android:id="@+id/net_dot"
+            android:layout_width="10dp"
+            android:layout_height="10dp"
+            android:layout_marginRight="8dp"
+            android:background="@drawable/dot_ok" />
+
+        <TextView
+            android:id="@+id/net_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/net_checking"
+            android:textColor="@color/text_secondary"
+            android:textSize="18sp" />
+    </LinearLayout>
+
+    <!-- Espaço flexível empurra relógio e cards para baixo -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
 
     <TextView
+        android:id="@+id/clock"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_gravity="center"
         android:fontFamily="sans-serif-light"
-        android:text="@string/app_name"
+        android:includeFontPadding="false"
         android:textColor="@color/text_primary"
-        android:textSize="48sp" />
-</FrameLayout>
+        android:textSize="96sp" />
+
+    <TextView
+        android:id="@+id/date"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:textColor="@color/text_secondary"
+        android:textSize="24sp" />
+
+    <!-- Cards principais -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="174dp"
+        android:layout_marginTop="28dp"
+        android:clipChildren="false"
+        android:orientation="horizontal">
+
+        <include
+            android:id="@+id/card_youtube"
+            layout="@layout/card_app"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1" />
+
+        <include
+            android:id="@+id/card_globoplay"
+            layout="@layout/card_app"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginLeft="24dp"
+            android:layout_weight="1" />
+
+        <include
+            android:id="@+id/card_netflix"
+            layout="@layout/card_app"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginLeft="24dp"
+            android:layout_weight="1" />
+
+        <include
+            android:id="@+id/card_google"
+            layout="@layout/card_app"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginLeft="24dp"
+            android:layout_weight="1" />
+    </LinearLayout>
+
+    <!-- Atalhos de sistema -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="28dp"
+        android:clipChildren="false"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/chip_apps"
+            style="@style/Chip"
+            android:drawableLeft="@drawable/ic_apps"
+            android:text="@string/chip_apps" />
+
+        <TextView
+            android:id="@+id/chip_network"
+            style="@style/Chip"
+            android:layout_marginLeft="16dp"
+            android:drawableLeft="@drawable/ic_network"
+            android:text="@string/chip_network" />
+
+        <TextView
+            android:id="@+id/chip_sound"
+            style="@style/Chip"
+            android:layout_marginLeft="16dp"
+            android:drawableLeft="@drawable/ic_sound"
+            android:text="@string/chip_sound" />
+
+        <TextView
+            android:id="@+id/chip_display"
+            style="@style/Chip"
+            android:layout_marginLeft="16dp"
+            android:drawableLeft="@drawable/ic_display"
+            android:text="@string/chip_display" />
+
+        <TextView
+            android:id="@+id/chip_settings"
+            style="@style/Chip"
+            android:layout_marginLeft="16dp"
+            android:drawableLeft="@drawable/ic_settings"
+            android:text="@string/chip_settings" />
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
+        android:text="@string/footer_hint"
+        android:textColor="@color/text_secondary"
+        android:textSize="15sp" />
+</LinearLayout>
