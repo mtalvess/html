@@ -29,6 +29,8 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+                <!-- Aparece também na lista de apps de TV (aparelho declara leanback_only). -->
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
             <!-- Tela inicial (HOME). O Android pergunta qual launcher usar; o de fábrica continua instalado. -->
             <intent-filter>
