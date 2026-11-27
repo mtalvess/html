@@ -47,8 +47,8 @@ echo [1/6] Ferramenta pronta.
 
 REM ---------- 2. scripts ----------
 echo [2/6] Baixando o diagnostico...
-curl -L -s -o mxq_diag.sh %RAW%/mxq_diag.sh
-curl -L -s -o mxq_achar_ip.ps1 %RAW%/mxq_achar_ip.ps1
+if not exist mxq_diag.sh curl -L -s -o mxq_diag.sh %RAW%/mxq_diag.sh
+if not exist mxq_achar_ip.ps1 curl -L -s -o mxq_achar_ip.ps1 %RAW%/mxq_achar_ip.ps1
 if not exist mxq_diag.sh (
   echo [ERRO] Falha no download. Verifique a internet do notebook.
   pause & exit /b 1
