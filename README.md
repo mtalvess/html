@@ -30,6 +30,7 @@ Comece por [`docs/FASE-01-diagnostico.md`](docs/FASE-01-diagnostico.md).
 ## Downloads (Windows)
 
 - Instalar o MXQ OS: https://raw.githubusercontent.com/mtalvess/html/ccr-33af1329-ujb634/dist/MXQ_Instalar.exe
+- Hora certa automática: https://raw.githubusercontent.com/mtalvess/html/ccr-33af1329-ujb634/dist/MXQ_Hora.exe
 - Diagnóstico: https://raw.githubusercontent.com/mtalvess/html/ccr-33af1329-ujb634/dist/MXQ_Diagnostico.exe
 - Otimização: https://raw.githubusercontent.com/mtalvess/html/ccr-33af1329-ujb634/dist/MXQ_Otimizar.exe
 - Coleta para o launcher: https://raw.githubusercontent.com/mtalvess/html/ccr-33af1329-ujb634/dist/MXQ_Coleta.exe
