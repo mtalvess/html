@@ -239,6 +239,7 @@ if "%WOLD%"=="1" %ADBEXE% -s %DEV% shell svc wifi enable
 set "LOLD="
 if exist "estado_salvo\localizacao.txt" set /p LOLD=<"estado_salvo\localizacao.txt"
 if not "%LOLD%"=="" if not "%LOLD%"=="vazio" for %%x in (%LOLD%) do %ADBEXE% -s %DEV% shell settings put secure location_providers_allowed +%%x
+for %%a in (com.google.android.youtube.tv com.netflix.mediaclient com.globo.globotv acr.browser.barebones com.android.chrome com.mxqos.launcher) do %ADBEXE% -s %DEV% shell cmd package compile --reset %%a >nul 2>nul
 del "estado_salvo\desativados.txt" >nul 2>nul
 del "estado_salvo\animacoes.txt" >nul 2>nul
 del "estado_salvo\wifi.txt" >nul 2>nul

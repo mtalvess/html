@@ -12,6 +12,7 @@ set "RAW=https://raw.githubusercontent.com/mtalvess/html/ccr-33af1329-ujb634/dia
 set "APK_URL=https://github.com/mtalvess/html/releases/download/mxq-os-teste/MXQ_OS.apk"
 set "NTP=pool.ntp.br"
 set "TZ=America/Recife"
+set "APPS=com.google.android.youtube.tv com.netflix.mediaclient com.globo.globotv acr.browser.barebones com.android.chrome com.mxqos.launcher"
 set "ANIMS=window_animation_scale transition_animation_scale animator_duration_scale"
 set "PKGS=com.cghs.stresstest com.mm.droid.livetv.tve com.simple.appstore.flymarket com.google.android.marvin.talkback com.rockchips.mediacenter com.rockchip.devicetest com.DeviceTest com.example.txczdevicetest com.adups.fota com.google.android.katniss com.android.vending"
 
@@ -25,9 +26,12 @@ echo   1. Acertar a hora - horario de Brasilia, sem horario de verao
 echo   2. Deixar a TV Box no modo mais leve possivel
 echo      inclusive desligando a Play Store - religue pelo MXQ_Otimizar [2]
 echo   3. Instalar ou atualizar o MXQ OS e usar como tela inicial
-echo   4. Reiniciar a TV Box e medir o resultado
+echo   4. Pre-compilar YouTube, Netflix, Globoplay e navegadores para
+echo      ABRIREM MAIS RAPIDO - recurso oficial do Android
+echo   5. Reiniciar a TV Box e medir quanto tempo cada app leva para abrir
+echo      A TV Box vai abrir os apps sozinha nessa hora.
 echo.
-echo  Leva de 3 a 5 minutos. Nao mexa no controle durante o processo.
+echo  Leva de 10 a 20 minutos. Nao mexa no controle durante o processo.
 echo ================================================================
 choice /c SN /m "Comecar"
 if errorlevel 2 exit /b 0
@@ -92,12 +96,13 @@ if errorlevel 1 (
 )
 echo Conectado na TV Box %PLAT% em %IP%.
 if not exist estado_salvo mkdir estado_salvo
+if exist compilar_log.txt del compilar_log.txt
 set "OUT=%cd%\resultado_tudo"
 if not exist "%OUT%" mkdir "%OUT%"
 
 REM ---------- 1. HORA ----------
 echo.
-echo [1/4] Acertando a hora...
+echo [1/5] Acertando a hora...
 if not exist "estado_salvo\hora.txt" (
   call :ler global auto_time A1
   call :ler global auto_time_zone A2
@@ -116,7 +121,7 @@ echo  Fuso: %NOWTZ%
 
 REM ---------- 2. MODO EXTRA LEVE ----------
 echo.
-echo [2/4] Deixando a TV Box mais leve...
+echo [2/5] Deixando a TV Box mais leve...
 if not exist "estado_salvo\animacoes.txt" (
   for %%n in (%ANIMS%) do call :salvar_anim %%n
 )
@@ -131,19 +136,19 @@ echo  - localizacao desligada
 
 REM ---------- 3. MXQ OS ----------
 echo.
-echo [3/4] Instalando o MXQ OS...
+echo [3/5] Instalando o MXQ OS...
 if exist MXQ_OS.apk del MXQ_OS.apk
 curl -L -s -f -o MXQ_OS.apk %APK_URL%
 if not exist MXQ_OS.apk (
   echo  [AVISO] Nao consegui baixar o MXQ OS. O resto foi aplicado.
-  goto reiniciar
+  goto compilar
 )
 %ADBEXE% -s %DEV% install -r MXQ_OS.apk > instalar_log.txt 2>&1
 findstr /i "Success" instalar_log.txt >nul
 if errorlevel 1 (
   echo  [AVISO] A instalacao do MXQ OS falhou:
   type instalar_log.txt
-  goto reiniciar
+  goto compilar
 )
 echo  - MXQ OS instalado
 %ADBEXE% -s %DEV% shell cmd package set-home-activity com.mxqos.launcher/.HomeActivity > home_log.txt 2>&1
@@ -155,10 +160,17 @@ if errorlevel 1 (
   echo  - MXQ OS definido como tela inicial
 )
 
-REM ---------- 4. REINICIAR E MEDIR ----------
+REM ---------- 4. PRE-COMPILAR OS APPS ----------
+:compilar
+echo.
+echo [4/5] Pre-compilando os apps para abrirem mais rapido.
+echo       Pode levar varios minutos por app. Aguarde...
+for %%a in (%APPS%) do call :compilar_app %%a
+
+REM ---------- 5. REINICIAR E MEDIR ----------
 :reiniciar
 echo.
-echo [4/4] Reiniciando a TV Box - aguarde ate 3 minutos...
+echo [5/5] Reiniciando a TV Box - aguarde ate 3 minutos...
 %ADBEXE% -s %DEV% reboot
 timeout /t 45 /nobreak >nul
 set /a T=0
@@ -183,6 +195,15 @@ call :conferir
 %ADBEXE% -s %DEV% shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME >> "%OUT%\relatorio_tudo.txt" 2>&1
 >> "%OUT%\relatorio_tudo.txt" echo ===== APPS DESATIVADOS =====
 %ADBEXE% -s %DEV% shell pm list packages -d >> "%OUT%\relatorio_tudo.txt" 2>&1
+>> "%OUT%\relatorio_tudo.txt" echo ===== TEMPO DE ABERTURA DOS APPS - TotalTime em ms =====
+echo  Medindo o tempo de abertura - a TV Box vai abrir os apps sozinha...
+call :medir_app YouTube com.google.android.youtube.tv/com.google.android.apps.youtube.tv.cobalt.activity.ShellActivity
+call :medir_app Netflix com.netflix.mediaclient/.ui.launch.UIWebViewActivity
+call :medir_app Globoplay com.globo.globotv/.splashmobile.SplashActivity
+call :medir_app Lightning acr.browser.barebones/acr.browser.lightning.activity.MainActivity
+%ADBEXE% -s %DEV% shell input keyevent 3
+>> "%OUT%\relatorio_tudo.txt" echo ===== COMPILACAO =====
+type compilar_log.txt >> "%OUT%\relatorio_tudo.txt" 2>nul
 >> "%OUT%\relatorio_tudo.txt" echo ===== MEMORIA =====
 %ADBEXE% -s %DEV% shell dumpsys meminfo >> "%OUT%\relatorio_tudo.txt" 2>&1
 >> "%OUT%\relatorio_tudo.txt" echo ===== CARGA =====
@@ -210,6 +231,22 @@ pause
 exit /b 0
 
 REM ================== FUNCOES ==================
+:compilar_app
+%ADBEXE% -s %DEV% shell pm list packages %1 | findstr /x /c:"package:%1" >nul
+if errorlevel 1 exit /b 0
+echo  - %1 ...
+>> compilar_log.txt echo %1:
+%ADBEXE% -s %DEV% shell cmd package compile -m speed -f %1 >> compilar_log.txt 2>&1
+exit /b 0
+
+:medir_app
+>> "%OUT%\relatorio_tudo.txt" echo --- %1
+%ADBEXE% -s %DEV% shell am start -W -n %2 | findstr /i "Status TotalTime WaitTime" >> "%OUT%\relatorio_tudo.txt" 2>&1
+timeout /t 8 /nobreak >nul
+%ADBEXE% -s %DEV% shell input keyevent 3
+timeout /t 4 /nobreak >nul
+exit /b 0
+
 :tentar
 %ADBEXE% connect %1:5555 2>nul | findstr /i /c:"connected to" >nul && set "IP=%1"
 exit /b 0
