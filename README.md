@@ -11,7 +11,8 @@ Interface personalizada para a TV Box **MXQ Pro 5G 4K**, desenvolvida por fases.
 | Fase | Descrição | Status |
 |---|---|---|
 | 1 | Diagnóstico real do aparelho | Coleta feita — resultado em `docs/FASE-01-resultado.md` |
-| 2–20 | Arquitetura, launcher, testes, firmware | Não iniciadas |
+| 2 | Arquitetura técnica | Proposta em `docs/FASE-02-arquitetura.md` — aguardando confirmação |
+| 3–20 | Launcher, testes, firmware | Não iniciadas |
 
 ## Estrutura
 
