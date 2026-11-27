@@ -1,0 +1,38 @@
+name: MXQ OS - compilar APK
+
+on:
+  push:
+    paths:
+      - "mxq-os/**"
+      - ".github/workflows/mxq-os-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+      - name: Compilar (debug) e verificar (lint)
+        run: gradle -p mxq-os --no-daemon assembleDebug lintDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mxq-os-debug-apk
+          path: mxq-os/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lint-report
+          path: mxq-os/app/build/reports/lint-results-debug.html
+          if-no-files-found: ignore
