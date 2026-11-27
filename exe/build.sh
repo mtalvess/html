@@ -3,7 +3,7 @@
 set -e
 cd "$(dirname "$0")"
 rm -rf payload && mkdir payload
-cp ../diagnostico/MXQ_AUTOMATICO.bat ../diagnostico/MXQ_OTIMIZAR.bat ../diagnostico/MXQ_COLETA.bat ../diagnostico/MXQ_INSTALAR.bat ../diagnostico/MXQ_HORA.bat ../diagnostico/mxq_diag.sh ../diagnostico/mxq_coleta_fase2.sh ../diagnostico/mxq_achar_ip.ps1 payload/
+cp ../diagnostico/MXQ_AUTOMATICO.bat ../diagnostico/MXQ_OTIMIZAR.bat ../diagnostico/MXQ_COLETA.bat ../diagnostico/MXQ_INSTALAR.bat ../diagnostico/MXQ_HORA.bat ../diagnostico/MXQ_REPARAR.bat ../diagnostico/mxq_diag.sh ../diagnostico/mxq_coleta_fase2.sh ../diagnostico/mxq_achar_ip.ps1 payload/
 [ -f go.mod ] || go mod init mxqdiag >/dev/null 2>&1
 mkdir -p ../dist
 build() {
@@ -15,5 +15,6 @@ build MXQ_Otimizar.exe MXQ_OTIMIZAR.bat
 build MXQ_Coleta.exe MXQ_COLETA.bat
 build MXQ_Instalar.exe MXQ_INSTALAR.bat
 build MXQ_Hora.exe MXQ_HORA.bat
+build MXQ_Reparar.exe MXQ_REPARAR.bat
 rm -rf payload
 sha256sum ../dist/*.exe

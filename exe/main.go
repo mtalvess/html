@@ -30,7 +30,7 @@ func main() {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		fail(err)
 	}
-	for _, name := range []string{"MXQ_AUTOMATICO.bat", "MXQ_OTIMIZAR.bat", "MXQ_COLETA.bat", "MXQ_INSTALAR.bat", "MXQ_HORA.bat", "mxq_diag.sh", "mxq_coleta_fase2.sh", "mxq_achar_ip.ps1"} {
+	for _, name := range []string{"MXQ_AUTOMATICO.bat", "MXQ_OTIMIZAR.bat", "MXQ_COLETA.bat", "MXQ_INSTALAR.bat", "MXQ_HORA.bat", "MXQ_REPARAR.bat", "mxq_diag.sh", "mxq_coleta_fase2.sh", "mxq_achar_ip.ps1"} {
 		data, err := payload.ReadFile("payload/" + name)
 		if err != nil {
 			fail(err)
