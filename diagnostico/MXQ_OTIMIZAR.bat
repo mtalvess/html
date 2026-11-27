@@ -11,7 +11,7 @@ setlocal
 cd /d "%~dp0"
 title MXQ OS - Otimizacao da TV Box
 set "RAW=https://raw.githubusercontent.com/mtalvess/html/ccr-33af1329-ujb634/diagnostico"
-set "PKGS=com.cghs.stresstest com.mm.droid.livetv.tve com.simple.appstore.flymarket com.google.android.marvin.talkback com.rockchips.mediacenter"
+set "PKGS=com.cghs.stresstest com.mm.droid.livetv.tve com.simple.appstore.flymarket com.google.android.marvin.talkback com.rockchips.mediacenter com.rockchip.devicetest com.DeviceTest com.example.txczdevicetest com.adups.fota"
 set "ANIMS=window_animation_scale transition_animation_scale animator_duration_scale"
 
 echo ================================================================
@@ -107,6 +107,10 @@ echo   - com.mm.droid.livetv.tve .......... TV ao vivo pre-instalada
 echo   - com.simple.appstore.flymarket .... loja alternativa da fabrica
 echo   - com.google.android.marvin.talkback leitor de tela - acessibilidade
 echo   - com.rockchips.mediacenter ........ central de midia / DLNA
+echo   - com.rockchip.devicetest .......... teste de fabrica Rockchip
+echo   - com.DeviceTest ................... teste de fabrica
+echo   - com.example.txczdevicetest ....... teste de fabrica
+echo   - com.adups.fota ................... atualizador de fabrica Adups FOTA
 echo.
 echo  Animacoes do sistema: duracao reduzida para a metade - 0.5
 echo  Wi-Fi: desligado - voce usa o cabo de rede
