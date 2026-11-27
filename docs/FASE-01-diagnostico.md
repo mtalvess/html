@@ -88,6 +88,31 @@ Muitas TV Boxes também aceitam ADB por **cabo USB A-A** na porta OTG, mas a red
 
 Só vou nomear o chip depois de ver esses dados.
 
+## 4.2 Evidências da embalagem e do aparelho (fotos enviadas em 2026-11-27)
+
+Fonte: fotos da caixa e do aparelho. É informação **declarada**, não medida.
+
+| Item | O que a foto mostra | Leitura |
+|---|---|---|
+| Caixa | Genérica, impressa apenas "TV BOX", sem a marca MXQ | Caixa padrão de importação; não identifica o modelo |
+| Especificações | Adesivo à parte: RAM 4GB, ROM 64GB, Android 10.0, Wi-Fi 2.4/5G | Adesivo colado sobre caixa genérica; é exatamente o dado a verificar |
+| Importador | IEX Trading Comércio Exterior Ltda, Vila Velha/ES | Identifica o importador, não o fabricante da placa |
+| Fabricação / lote | 2019 / 2019 | Ver observação abaixo |
+| Referência | "TVBOX-IEX-00?" (último caractere ilegível) | Código do importador |
+| Anatel | Número presente, **ilegível na foto** | Precisa ser digitado; ver observação abaixo |
+| Conteúdo | Aparelho, fonte bivolt, controle remoto, cabo HDMI | — |
+| Recursos citados | Wi-Fi, mouse/teclado/air remote, PPPoE, DLNA, Miracast | Texto genérico da caixa |
+| Aparelho | Gabinete "MXQ PRO 5G 4K"; conectados: alimentação, **Ethernet (RJ45)** e HDMI; TV LG | Porta Ethernet presente e em uso |
+
+Observações:
+- **Ano de fabricação x Android 10:** o Android 10 foi lançado em setembro de 2019. Um aparelho
+  genérico fabricado em 2019 com Android 10 real é possível, mas incomum. Isso **não prova**
+  nada; aumenta a importância de verificar `ro.build.version.sdk` e a versão do kernel.
+- **Número da Anatel:** a consulta pública do certificado (Sistema de Certificação e Homologação
+  da Anatel) mostra o fabricante e o modelo homologados. Pode ajudar a identificar o aparelho,
+  mas não confirma qual placa está dentro desta unidade.
+- **Ethernet:** permite fazer o ADB pela rede cabeada, que é mais estável que o Wi-Fi.
+
 ## 5. Plano de compatibilidade (decisões que dependem do relatório)
 
 | Decisão do MXQ OS | Depende de | Opções conforme resultado |
@@ -105,6 +130,19 @@ Só vou nomear o chip depois de ver esses dados.
 | Viabilidade de firmware (Fases 17–20) | SoC, placa, bootloader, partições (2, 5, 6) | Nenhuma decisão agora. **Nenhuma gravação** será sugerida sem identificação exata |
 
 ## 6. Plano alternativo (se ADB não estiver disponível)
+
+### 6.1 Sem computador: ADB a partir de um celular Android
+Com a TV Box e o celular na mesma rede, um app cliente de ADB instalado **no celular** (por
+exemplo, um terminal com o pacote `android-tools`) consegue executar `adb connect IP:5555` e
+os mesmos comandos do `coletar.sh`. Instalação manual e por sua escolha.
+
+### 6.2 Sem ADB: terminal na própria TV Box
+Um app de terminal instalado na TV Box pode rodar `sh mxq_diag.sh > /sdcard/relatorio_mxq.txt`.
+Limitação: rodando como app comum, alguns comandos (`dumpsys`, `pm`) ficam restritos, então o
+relatório sai incompleto. Ainda assim, as seções mais importantes (`device-tree`, `cpuinfo`,
+`meminfo`, `/proc/partitions`, kernel) costumam ser legíveis.
+
+### 6.3 Apps de informação
 
 Instalar manualmente apps de informação (por exemplo, AIDA64 ou CPU-Z, e DRM Info para
 Widevine) e enviar capturas de tela. Limitação: esses apps leem várias das mesmas
