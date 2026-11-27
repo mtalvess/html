@@ -1,1 +1,21 @@
-# html
+# MXQ OS
+
+Interface personalizada para a TV Box **MXQ Pro 5G 4K**, desenvolvida por fases.
+
+- Etapa 1: launcher Android nativo (Kotlin), leve e navegável pelo controle remoto.
+- Etapa 2: investigar a viabilidade de firmware próprio, **somente** após identificação
+  exata do hardware, backup verificado e método de recuperação comprovado.
+
+## Andamento
+
+| Fase | Descrição | Status |
+|---|---|---|
+| 1 | Diagnóstico real do aparelho | Kit pronto — aguardando coleta no aparelho |
+| 2–20 | Arquitetura, launcher, testes, firmware | Não iniciadas |
+
+## Estrutura
+
+- `diagnostico/` — script de diagnóstico somente leitura e wrappers de coleta via ADB
+- `docs/` — documentação de cada fase
+
+Comece por [`docs/FASE-01-diagnostico.md`](docs/FASE-01-diagnostico.md).
