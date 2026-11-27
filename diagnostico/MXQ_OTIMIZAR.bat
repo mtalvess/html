@@ -109,9 +109,12 @@ echo   - com.google.android.marvin.talkback leitor de tela - acessibilidade
 echo   - com.rockchips.mediacenter ........ central de midia / DLNA
 echo.
 echo  Animacoes do sistema: duracao reduzida para a metade - 0.5
+echo  Wi-Fi: desligado - voce usa o cabo de rede
+echo  Localizacao: desligada - a TV Box nao tem GPS de verdade
+echo  Cache dos apps: limpo - NAO apaga logins nem dados
 echo.
 echo  NAO mexe em: YouTube, Netflix, Globoplay, Chrome, Play Store,
-echo  configuracoes de imagem, som, rede ou firmware.
+echo  imagem, som, cabo de rede ou firmware.
 echo ================================================================
 choice /c SN /m "Aplicar essas mudancas"
 if errorlevel 2 (
@@ -123,21 +126,33 @@ if not exist estado_salvo mkdir estado_salvo
 if not exist "estado_salvo\animacoes.txt" (
   for %%n in (%ANIMS%) do call :salvar_anim %%n
 )
+if not exist "estado_salvo\wifi.txt" call :salvar_valor global wifi_on wifi.txt
+if not exist "estado_salvo\localizacao.txt" call :salvar_valor secure location_providers_allowed localizacao.txt
 
 echo.
 for %%k in (%PKGS%) do call :desativar %%k
 for %%n in (%ANIMS%) do %ADBEXE% -s %DEV% shell settings put global %%n 0.5
 echo  Animacoes ajustadas para 0.5.
+%ADBEXE% -s %DEV% shell svc wifi disable
+echo  Wi-Fi desligado.
+%ADBEXE% -s %DEV% shell settings put secure location_providers_allowed -gps
+%ADBEXE% -s %DEV% shell settings put secure location_providers_allowed -network
+echo  Localizacao desligada.
+%ADBEXE% -s %DEV% shell pm trim-caches 64G >nul 2>nul && echo  Cache dos apps limpo. || echo  Cache: o sistema nao permitiu limpar, ignorado.
 
 echo.
 echo ================================================================
 echo  Otimizacao aplicada.
 echo.
-echo  FALTA UM PASSO MANUAL, na TV Box, para parar as atualizacoes
-echo  que travavam os apps:
-echo   Play Store ^> Menu ou foto do perfil ^> Configuracoes ^>
-echo   Atualizar apps automaticamente ^> "Nao atualizar automaticamente"
+echo  FALTAM ALGUNS AJUSTES MANUAIS na TV Box, com o controle.
+echo  Faca agora e aperte uma tecla aqui depois de cada um.
 echo ================================================================
+call :passo 1 "PLAY STORE - o mais importante" "Play Store / Configuracoes / Atualizar apps automaticamente" "= Nao atualizar automaticamente"
+call :passo 2 "RESOLUCAO" "Configuracoes / Tela ou Display / Resolucao HDMI" "= a resolucao nativa da TV LG, 720p ou 1080p. Nunca 4K."
+call :passo 3 "SOM - so se o som sai pela propria TV" "Configuracoes / Som / Saida de audio" "= PCM ou Estereo, em vez de RAW, Bitstream ou Passthrough"
+call :passo 4 "OPCIONAL - limite de processos" "Opcoes de programador / Limite de processos em segundo plano" "= No maximo 3 processos. Para voltar: Limite padrao"
+echo.
+echo  NAO ative "Nao manter atividades" nas Opcoes de programador.
 echo.
 choice /c SN /m "Reiniciar a TV Box agora e medir de novo"
 if errorlevel 2 goto fim_otimizar
@@ -194,7 +209,7 @@ if not exist "estado_salvo\animacoes.txt" (
   pause & exit /b 0
 )
 echo.
-choice /c SN /m "Reativar os apps e restaurar as animacoes"
+choice /c SN /m "Reativar os apps e restaurar animacoes, Wi-Fi e Localizacao"
 if errorlevel 2 exit /b 0
 if exist "estado_salvo\desativados.txt" (
   for /f "usebackq delims=" %%k in ("estado_salvo\desativados.txt") do (
@@ -202,8 +217,16 @@ if exist "estado_salvo\desativados.txt" (
   )
 )
 for /f "usebackq tokens=1,2" %%a in ("estado_salvo\animacoes.txt") do call :restaurar_anim %%a %%b
+set "WOLD="
+if exist "estado_salvo\wifi.txt" set /p WOLD=<"estado_salvo\wifi.txt"
+if "%WOLD%"=="1" %ADBEXE% -s %DEV% shell svc wifi enable
+set "LOLD="
+if exist "estado_salvo\localizacao.txt" set /p LOLD=<"estado_salvo\localizacao.txt"
+if not "%LOLD%"=="" if not "%LOLD%"=="vazio" for %%x in (%LOLD%) do %ADBEXE% -s %DEV% shell settings put secure location_providers_allowed +%%x
 del "estado_salvo\desativados.txt" >nul 2>nul
 del "estado_salvo\animacoes.txt" >nul 2>nul
+del "estado_salvo\wifi.txt" >nul 2>nul
+del "estado_salvo\localizacao.txt" >nul 2>nul
 echo.
 echo Tudo restaurado como antes.
 echo Lembre-se: desligue "Internet Adb" na TV Box.
@@ -211,6 +234,22 @@ pause
 exit /b 0
 
 REM ================== FUNCOES ==================
+:salvar_valor
+set "V="
+for /f "usebackq delims=" %%v in (`%ADBEXE% -s %DEV% shell settings get %1 %2`) do set "V=%%v"
+if "%V%"=="" set "V=vazio"
+if /i "%V%"=="null" set "V=vazio"
+> "estado_salvo\%3" echo %V%
+exit /b 0
+
+:passo
+echo.
+echo  [%1] %~2
+echo      %~3
+echo      %~4
+pause >nul
+exit /b 0
+
 :tentar
 %ADBEXE% connect %1:5555 2>nul | findstr /i /c:"connected to" >nul && set "IP=%1"
 exit /b 0
