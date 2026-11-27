@@ -12,11 +12,16 @@ Interface personalizada para a TV Box **MXQ Pro 5G 4K**, desenvolvida por fases.
 |---|---|---|
 | 1 | Diagnóstico real do aparelho | Coleta feita — resultado em `docs/FASE-01-resultado.md` |
 | 2 | Arquitetura técnica | Proposta em `docs/FASE-02-arquitetura.md` — aguardando confirmação |
-| 3–20 | Launcher, testes, firmware | Não iniciadas |
+| 3 | Estrutura do projeto | Concluída — `mxq-os/` compila no GitHub Actions (APK debug de ~770 KB) |
+| 4 | Design | Prévia navegável publicada — aguardando aprovação |
+| 5–20 | Launcher, testes, firmware | Não iniciadas |
 
 ## Estrutura
 
-- `diagnostico/` — script de diagnóstico somente leitura e wrappers de coleta via ADB
+- `diagnostico/` — scripts de diagnóstico, otimização e coleta via ADB
+- `exe/` e `dist/` — executáveis Windows que rodam esses scripts
+- `mxq-os/` — projeto Android do launcher (Kotlin, API 25, sem dependências)
+- `.github/workflows/` — compilação automática do APK
 - `docs/` — documentação de cada fase
 
 Comece por [`docs/FASE-01-diagnostico.md`](docs/FASE-01-diagnostico.md).
