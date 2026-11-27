@@ -23,8 +23,12 @@ object Launch {
 
     private const val GOOGLE_URL = "https://www.google.com"
 
-    /** Navegadores em ordem de preferência para o card Google. */
-    val BROWSERS = listOf(PKG_CHROME, PKG_LIGHTNING)
+    /**
+     * Navegadores em ordem de preferência para o card Google.
+     * Lightning primeiro: no aparelho, o Chrome 55 levou mais de 13 s para abrir (coleta Fase 2)
+     * e mantém vários processos; o Lightning usa o mesmo motor (WebView) com bem menos peso.
+     */
+    val BROWSERS = listOf(PKG_LIGHTNING, PKG_CHROME)
 
     fun isInstalled(ctx: Context, pkg: String): Boolean =
         try {

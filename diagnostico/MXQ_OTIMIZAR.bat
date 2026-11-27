@@ -23,9 +23,17 @@ echo   - "Internet Adb" ligada  - desligue de novo quando terminar
 echo.
 echo  [1] Otimizar a TV Box
 echo  [2] Desfazer tudo - voltar como estava antes
+echo  [3] Modo EXTRA LEVE: tudo do [1] + sem animacoes, sem assistente
+echo      de voz e sem Play Store. Para instalar apps, use o [2] antes.
 echo ================================================================
-choice /c 12 /n /m "Escolha 1 ou 2: "
-if errorlevel 2 (set "MODO=desfazer") else (set "MODO=otimizar")
+choice /c 123 /n /m "Escolha 1, 2 ou 3: "
+set "OPC=%errorlevel%"
+set "MODO=otimizar"
+set "EXTRA="
+set "ANIMVAL=0.5"
+if "%OPC%"=="2" set "MODO=desfazer"
+if "%OPC%"=="3" set "EXTRA=1"
+if "%OPC%"=="3" set "ANIMVAL=0"
 
 REM ---------- adb ----------
 set "ADBEXE="
@@ -112,12 +120,15 @@ echo   - com.DeviceTest ................... teste de fabrica
 echo   - com.example.txczdevicetest ....... teste de fabrica
 echo   - com.adups.fota ................... atualizador de fabrica Adups FOTA
 echo.
-echo  Animacoes do sistema: duracao reduzida para a metade - 0.5
+if not defined EXTRA echo  Animacoes do sistema: duracao reduzida para a metade - 0.5
+if defined EXTRA echo  Animacoes do sistema: DESLIGADAS
+if defined EXTRA echo  - com.google.android.katniss ........ assistente de voz do Google
+if defined EXTRA echo  - com.android.vending ............... Play Store - reative com o [2]
 echo  Wi-Fi: desligado - voce usa o cabo de rede
 echo  Localizacao: desligada - a TV Box nao tem GPS de verdade
 echo  Cache dos apps: limpo - NAO apaga logins nem dados
 echo.
-echo  NAO mexe em: YouTube, Netflix, Globoplay, Chrome, Play Store,
+echo  NAO mexe em: YouTube, Netflix, Globoplay, Chrome, Google Play Services,
 echo  imagem, som, cabo de rede ou firmware.
 echo ================================================================
 choice /c SN /m "Aplicar essas mudancas"
@@ -135,8 +146,9 @@ if not exist "estado_salvo\localizacao.txt" call :salvar_valor secure location_p
 
 echo.
 for %%k in (%PKGS%) do call :desativar %%k
-for %%n in (%ANIMS%) do %ADBEXE% -s %DEV% shell settings put global %%n 0.5
-echo  Animacoes ajustadas para 0.5.
+if defined EXTRA for %%k in (com.google.android.katniss com.android.vending) do call :desativar %%k
+for %%n in (%ANIMS%) do %ADBEXE% -s %DEV% shell settings put global %%n %ANIMVAL%
+echo  Animacoes ajustadas para %ANIMVAL%.
 %ADBEXE% -s %DEV% shell svc wifi disable
 echo  Wi-Fi desligado.
 %ADBEXE% -s %DEV% shell settings put secure location_providers_allowed -gps

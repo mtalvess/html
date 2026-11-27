@@ -70,6 +70,13 @@ class HomeActivity : Activity() {
         netText = findViewById(R.id.net_text)
         firstCard = findViewById(R.id.card_youtube)
         connectivity = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+        registerReceiver(packageReceiver, IntentFilter().apply {
+            addAction(Intent.ACTION_PACKAGE_ADDED)
+            addAction(Intent.ACTION_PACKAGE_REMOVED)
+            addAction(Intent.ACTION_PACKAGE_CHANGED)
+            addAction(Intent.ACTION_PACKAGE_REPLACED)
+            addDataScheme("package")
+        })
 
         setupCards()
         setupChips()
@@ -92,8 +99,22 @@ class HomeActivity : Activity() {
         }
     }
 
-    /** Ícones reais dos apps, carregados fora da thread principal a cada volta à tela (app pode ter sido instalado/removido). */
+    /**
+     * Ícones reais dos apps, carregados fora da thread principal.
+     * Só recarrega quando algum app foi instalado, atualizado ou removido (PACKAGE_*),
+     * e não a cada volta à tela inicial.
+     */
+    private var iconsDirty = true
+
+    private val packageReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            iconsDirty = true
+        }
+    }
+
     private fun loadIcons() {
+        if (!iconsDirty) return
+        iconsDirty = false
         val executor = iconLoader ?: Executors.newSingleThreadExecutor().also { iconLoader = it }
         val pm = packageManager
         for (spec in cards) {
@@ -223,6 +244,7 @@ class HomeActivity : Activity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        try { unregisterReceiver(packageReceiver) } catch (e: IllegalArgumentException) { }
         iconLoader?.shutdownNow()
         iconLoader = null
         ui.removeCallbacksAndMessages(null)
