@@ -31,3 +31,20 @@ Mitigação possível: escolher **"Aguardar"** no diálogo; desativar processos 
 (`com.rockchip.devicetest`, `com.DeviceTest`, `com.example.txczdevicetest`, `com.adups.fota`,
 adicionados ao MXQ_Otimizar) e reiniciar para encerrar `com.cghs.stresstest` (processo persistente,
 desativado mas ainda em execução desde o boot). O limite de desempenho do aparelho permanece.
+
+## MXQ_Tudo (2026-11-27, 17:50) — modo extra leve + pré-compilação (`cmd package compile -m speed`)
+| Medição (`am start -W`, logo após reiniciar) | Antes (coleta Fase 2) | Depois |
+|---|---|---|
+| YouTube | 2,9 s | **1,1 s** |
+| Netflix (1ª tela) | 2,2 s | 3,1 s |
+| Globoplay | > 10 s (timeout) | > 10 s (timeout) |
+| Navegador do card Google | Chrome > 13,7 s | Lightning: WaitTime 6,6 s |
+| RAM usada (`dumpsys meminfo` Used) | 508 MB | **310 MB** |
+| MXQ OS (PSS) | — | 7,8 MB |
+
+- Compilação `speed`: sucesso em YouTube, Netflix, Lightning, Chrome e MXQ OS; **falha em Globoplay**
+  ("could not be compiled"), provavelmente pelo tamanho do app com pouca RAM — hipótese a confirmar.
+  O MXQ_Tudo passou a fechar o app antes e tentar `speed` → `speed-profile` → `space`, gravando o
+  log do dex2oat em caso de falha.
+- `com.cghs.stresstest` continua em execução mesmo desativado e após reiniciar (app persistente do
+  sistema); consumo pequeno (2,7 MB). Sem root não é possível pará-lo.

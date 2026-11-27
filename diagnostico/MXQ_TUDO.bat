@@ -236,7 +236,17 @@ REM ================== FUNCOES ==================
 if errorlevel 1 exit /b 0
 echo  - %1 ...
 >> compilar_log.txt echo %1:
-%ADBEXE% -s %DEV% shell cmd package compile -m speed -f %1 >> compilar_log.txt 2>&1
+REM App fechado antes de compilar; se o modo completo falhar (app grande, pouca memoria),
+REM tenta modos mais leves. Todos sao modos oficiais do Android 7 e o [2] do Otimizar desfaz.
+%ADBEXE% -s %DEV% shell am force-stop %1 >nul 2>nul
+for %%m in (speed speed-profile space) do (
+  %ADBEXE% -s %DEV% shell cmd package compile -m %%m -f %1 > compilar_um.txt 2>&1
+  >> compilar_log.txt echo   modo %%m:
+  type compilar_um.txt >> compilar_log.txt
+  findstr /i "Success" compilar_um.txt >nul && exit /b 0
+)
+>> compilar_log.txt echo   motivo da falha - dex2oat:
+%ADBEXE% -s %DEV% logcat -d -v time -s dex2oat:* installd:* PackageManager.DexOptimizer:* | findstr /v "^-" >> compilar_log.txt 2>&1
 exit /b 0
 
 :medir_app
