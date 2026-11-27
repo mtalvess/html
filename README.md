@@ -13,8 +13,9 @@ Interface personalizada para a TV Box **MXQ Pro 5G 4K**, desenvolvida por fases.
 | 1 | Diagnóstico real do aparelho | Coleta feita — resultado em `docs/FASE-01-resultado.md` |
 | 2 | Arquitetura técnica | Proposta em `docs/FASE-02-arquitetura.md` — aguardando confirmação |
 | 3 | Estrutura do projeto | Concluída — `mxq-os/` compila no GitHub Actions (APK debug de ~770 KB) |
-| 4 | Design | Prévia navegável publicada — aguardando aprovação |
-| 5–20 | Launcher, testes, firmware | Não iniciadas |
+| 4 | Design | Aprovado (prévia navegável) |
+| 5 | Tela inicial | Implementada (v0.2.0) — aguardando teste no aparelho |
+| 6–20 | Apps, navegador, configurações, testes, firmware | Não iniciadas |
 
 ## Estrutura
 
@@ -25,3 +26,11 @@ Interface personalizada para a TV Box **MXQ Pro 5G 4K**, desenvolvida por fases.
 - `docs/` — documentação de cada fase
 
 Comece por [`docs/FASE-01-diagnostico.md`](docs/FASE-01-diagnostico.md).
+
+## Downloads (Windows)
+
+- Instalar o MXQ OS: https://raw.githubusercontent.com/mtalvess/html/ccr-33af1329-ujb634/dist/MXQ_Instalar.exe
+- Diagnóstico: https://raw.githubusercontent.com/mtalvess/html/ccr-33af1329-ujb634/dist/MXQ_Diagnostico.exe
+- Otimização: https://raw.githubusercontent.com/mtalvess/html/ccr-33af1329-ujb634/dist/MXQ_Otimizar.exe
+- Coleta para o launcher: https://raw.githubusercontent.com/mtalvess/html/ccr-33af1329-ujb634/dist/MXQ_Coleta.exe
+- APK de teste: https://github.com/mtalvess/html/releases/download/mxq-os-teste/MXQ_OS.apk
