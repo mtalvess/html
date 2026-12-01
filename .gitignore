@@ -1,0 +1,13 @@
+node_modules
+dist
+launcher/web
+launcher/bin
+*.log
+e2e/out
+test-results
+public/models/*.task
+public/models/*.tflite
+public/wasm/
+e2e/fixtures/*.jpg
+e2e/fixtures/*.y4m
+release/

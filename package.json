@@ -1,0 +1,33 @@
+{
+  "name": "face-transform-studio",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Estúdio local de transformação facial em tempo real (avatares, efeitos e referências autorizadas).",
+  "scripts": {
+    "models": "node scripts/fetch-models.mjs",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "exe": "node scripts/build-exe.mjs",
+    "e2e": "node e2e/run-e2e.mjs"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^1.2.3",
+    "delaunator": "^5.0.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/delaunator": "^5.0.3",
+    "@types/node": "^22.10.2",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.11",
+    "vitest": "^2.1.8"
+  }
+}
