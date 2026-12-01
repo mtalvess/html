@@ -128,9 +128,13 @@ export function Studio() {
                   <button className="btn" onClick={() => pipeline.stopTransform()} title="Parar transformação">
                     <Icon name="stop" /> Parar
                   </button>
+                ) : referenceBlocked ? (
+                  <button className="btn primary" onClick={() => setPage('references')} title="O modo Referência precisa de uma imagem confirmada">
+                    <Icon name="image" /> Escolher referência
+                  </button>
                 ) : (
-                  <button className="btn primary" disabled={busy || referenceBlocked} onClick={() => run(() => pipeline.startTransform())} title={referenceBlocked ? 'Confirme uma referência primeiro' : 'Iniciar transformação'}>
-                    {busy ? <div className="spin" /> : <Icon name="play" />} Iniciar
+                  <button className="btn primary" disabled={busy} onClick={() => run(() => pipeline.startTransform())} title="Iniciar transformação">
+                    {busy ? <div className="spin" /> : <Icon name="play" />} {busy ? 'Carregando IA…' : 'Iniciar'}
                   </button>
                 )}
                 <button className="btn icon" onClick={() => (state.paused ? run(() => pipeline.resume()) : pipeline.pause())} title={state.paused ? 'Retomar' : 'Pausar'} aria-label={state.paused ? 'Retomar' : 'Pausar'}>
@@ -161,6 +165,18 @@ export function Studio() {
         </div>
 
         {err && <div style={{ marginTop: 12 }}><Notice tone="bad">{err}</Notice></div>}
+        {state.running && !state.fallbackOriginal && state.modules.face.status === 'ativo' && state.tracking.status === 'procurando' && (
+          <div style={{ marginTop: 12 }}>
+            <Notice tone="info">Transformação ligada, procurando seu rosto… Fique de frente para a câmera e com luz no rosto. A transformação aparece assim que o rosto for encontrado.</Notice>
+          </div>
+        )}
+        {state.running && (state.modules.face.status === 'falhou' || state.modules.face.status === 'carregando' || state.modules.face.status === 'recuperando') && (
+          <div style={{ marginTop: 12 }}>
+            <Notice tone={state.modules.face.status === 'falhou' ? 'bad' : 'info'}>
+              Rastreamento facial: {state.modules.face.status}{state.modules.face.error ? ` — ${state.modules.face.error}` : ''}
+            </Notice>
+          </div>
+        )}
         {state.fallbackOriginal && state.running && (
           <div style={{ marginTop: 12 }}>
             <Notice tone="warn">O rastreamento facial não está disponível, então o vídeo original está sendo exibido. Use “Reiniciar rastreamento” ou veja a aba Diagnóstico.</Notice>

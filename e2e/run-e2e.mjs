@@ -221,11 +221,41 @@ await step('Recuperação: perda de contexto da GPU', async () => {
   return `durante: ${during} → depois: ativo`;
 });
 
+await step('Arrastar e soltar: fora da área, arquivo sem tipo (.jfif) e imagem de site', async () => {
+  const { readFileSync } = await import('node:fs');
+  const b64 = readFileSync(portrait).toString('base64');
+  // Solta no PALCO do Estúdio (fora da área de importação), com tipo vazio como o Windows às vezes envia
+  const dropped = await page.evaluate(async (b64) => {
+    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    const dt = new DataTransfer();
+    dt.items.add(new File([bytes], 'minha-foto.jfif', { type: '' }));
+    const target = document.querySelector('.main');
+    target.dispatchEvent(new DragEvent('dragover', { dataTransfer: dt, bubbles: true, cancelable: true }));
+    const ev = new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true });
+    target.dispatchEvent(ev);
+    return { prevented: ev.defaultPrevented, url: location.href };
+  }, b64);
+  assert(dropped.prevented, 'o navegador não foi impedido de abrir a imagem no lugar do app');
+  await page.getByRole('heading', { name: 'Referências', exact: true }).waitFor({ timeout: 5000 });
+  await page.getByText('Compatível com a transformação por referência.').waitFor({ timeout: 90000 });
+  const items = await page.locator('.ref-item').count();
+  assert(items >= 1, 'imagem não entrou na lista');
+  // Imagem arrastada de um site (sem arquivo): mensagem explicativa
+  await page.evaluate(() => {
+    const dt = new DataTransfer();
+    dt.setData('text/uri-list', 'https://exemplo.invalid/foto.jpg');
+    document.querySelector('.dropzone').dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }));
+  });
+  await page.getByText(/Salvar imagem como/).waitFor({ timeout: 5000 });
+  // limpa para o próximo passo
+  await page.getByRole('button', { name: 'Remover' }).click();
+  return `${items} imagem(ns) importada(s) e analisada(s) automaticamente`;
+});
+
 await step('Referência: importa, analisa, exige autorização e aplica', async () => {
   await page.getByRole('button', { name: 'Referências' }).first().click();
   await page.locator('input[type=file][multiple]').setInputFiles(portrait);
-  await page.getByRole('button', { name: 'Analisar imagem' }).click();
-  await page.getByText('Compatível com a transformação por referência.').waitFor({ timeout: 60000 });
+  await page.getByText('Compatível com a transformação por referência.').waitFor({ timeout: 90000 });
   await page.screenshot({ path: join(out, 'referencias-relatorio.png'), fullPage: true });
   const confirm = page.getByRole('button', { name: /Confirmar referência/ });
   assert(await confirm.isDisabled(), 'confirmação deveria exigir autorização');

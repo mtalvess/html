@@ -5,6 +5,7 @@ import { Pipeline, type PipelineState } from '../pipeline/Pipeline';
 import { modelRegistry } from '../models/ModelRegistry';
 import { DEFAULT_FRAMING, type ConsentKind, type Framing, type PreparedReference, type ReferenceReport } from '../reference/ReferenceAnalyzer';
 import { SettingsStore, Vault } from '../storage/stores';
+import { filesFromTransfer, isWebImageDrag } from '../reference/imageImport';
 
 export interface RefItem {
   id: string;
@@ -46,6 +47,9 @@ interface Ctx {
   removeMedia: (id: string) => void;
   clearSessionData: () => void;
   persistRef: (r: RefItem, persist: boolean) => Promise<void>;
+  /** Arquivos soltos/colados em qualquer lugar da janela, à espera da aba Referências. */
+  incoming: { files: File[]; webDrag: boolean; at: number } | null;
+  consumeIncoming: () => void;
 }
 
 const AppCtx = createContext<Ctx | null>(null);
@@ -66,6 +70,40 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [refs, setRefsState] = useState<RefItem[]>([]);
   const [activeRefId, setActiveRefId] = useState<string | null>(null);
   const [media, setMedia] = useState<MediaItem[]>([]);
+  const [incoming, setIncoming] = useState<Ctx['incoming']>(null);
+
+  // Soltar imagem em QUALQUER lugar da janela (ou colar com Ctrl+V) vai para Referências.
+  // Sem isto, soltar fora da área marcada faz o navegador trocar o app pela foto.
+  useEffect(() => {
+    const over = (e: DragEvent) => {
+      if (e.dataTransfer?.types?.includes('Files') || isWebImageDrag(e.dataTransfer)) e.preventDefault();
+    };
+    const drop = (e: DragEvent) => {
+      e.preventDefault();
+      if ((e as DragEvent & { ftsHandled?: boolean }).ftsHandled) return;
+      const files = filesFromTransfer(e.dataTransfer);
+      setIncoming({ files, webDrag: !files.length && isWebImageDrag(e.dataTransfer), at: Date.now() });
+      setPage('references');
+    };
+    const paste = (e: ClipboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+      const files = filesFromTransfer(e.clipboardData);
+      if (!files.length) return;
+      e.preventDefault();
+      setIncoming({ files, webDrag: false, at: Date.now() });
+      setPage('references');
+    };
+    window.addEventListener('dragover', over);
+    window.addEventListener('drop', drop);
+    window.addEventListener('paste', paste);
+    return () => {
+      window.removeEventListener('dragover', over);
+      window.removeEventListener('drop', drop);
+      window.removeEventListener('paste', paste);
+    };
+  }, []);
+  const consumeIncoming = useCallback(() => setIncoming(null), []);
 
   useEffect(() => pipeline.subscribe(setState), [pipeline]);
 
@@ -144,8 +182,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<Ctx>(
-    () => ({ pipeline, state, settings, update, page, setPage, refs, setRefs, activeRefId, activateRef, media, addMedia, removeMedia, clearSessionData, persistRef }),
-    [pipeline, state, settings, update, page, refs, setRefs, activeRefId, activateRef, media, addMedia, removeMedia, clearSessionData, persistRef],
+    () => ({ pipeline, state, settings, update, page, setPage, refs, setRefs, activeRefId, activateRef, media, addMedia, removeMedia, clearSessionData, persistRef, incoming, consumeIncoming }),
+    [pipeline, state, settings, update, page, refs, setRefs, activeRefId, activateRef, media, addMedia, removeMedia, clearSessionData, persistRef, incoming, consumeIncoming],
   );
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
 }

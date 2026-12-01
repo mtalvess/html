@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { analyzeReference, CONSENT_LABEL, DEFAULT_FRAMING, renderFramed, type ConsentKind, type Framing } from '../../reference/ReferenceAnalyzer';
+import { ACCEPT_ATTR, checkImageFile, filesFromTransfer, isWebImageDrag } from '../../reference/imageImport';
 import { useApp, type RefItem } from '../AppContext';
 import { Card, Icon, Notice, Pill, Slider } from '../components/ui';
 
-const ACCEPT = 'image/jpeg,image/png,image/webp,image/bmp';
-const MAX_BYTES = 25 * 1024 * 1024;
 
 export function References() {
-  const { refs, setRefs, activeRefId, activateRef, settings, update, persistRef, setPage } = useApp();
+  const { refs, setRefs, activeRefId, activateRef, settings, update, persistRef, setPage, incoming, consumeIncoming } = useApp();
   const [selId, setSelId] = useState<string | null>(activeRefId ?? refs[0]?.id ?? null);
   const [drag, setDrag] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -19,39 +18,53 @@ export function References() {
 
   const patch = (id: string, p: Partial<RefItem>) => setRefs((cur) => cur.map((r) => (r.id === id ? { ...r, ...p } : r)));
 
-  const validate = (f: File): string | null => {
-    if (!ACCEPT.split(',').includes(f.type)) return `Formato não suportado (${f.type || 'desconhecido'}). Use JPG, PNG, WEBP ou BMP.`;
-    if (f.size > MAX_BYTES) return 'Arquivo maior que 25 MB.';
-    return null;
-  };
+  const WEB_DRAG_MSG =
+    'Essa imagem veio arrastada de um site, e o app não baixa nada da internet (privacidade). Salve a imagem no computador (botão direito → "Salvar imagem como") e arraste o arquivo salvo, ou copie a imagem e cole aqui com Ctrl+V.';
 
-  const importFiles = (files: FileList | null) => {
+  const importFiles = async (files: File[], webDrag = false) => {
     setErr(null);
-    if (!files?.length) return;
+    if (!files.length) {
+      setErr(webDrag ? WEB_DRAG_MSG : 'Nenhum arquivo de imagem foi recebido. Tente clicar na área acima e escolher o arquivo.');
+      return;
+    }
     const added: RefItem[] = [];
-    for (const f of Array.from(files)) {
-      const problem = validate(f);
+    const problems: string[] = [];
+    for (const f of files) {
+      const problem = await checkImageFile(f);
       if (problem) {
-        setErr(`${f.name}: ${problem}`);
+        problems.push(`${f.name || 'imagem colada'}: ${problem}`);
         continue;
       }
-      added.push({ id: crypto.randomUUID(), name: f.name, blob: f, url: URL.createObjectURL(f), framing: { ...DEFAULT_FRAMING }, consent: null, status: 'nova', persisted: false });
+      const name = f.name && f.name !== 'image.png' ? f.name : `imagem-colada-${new Date().toLocaleTimeString().replace(/:/g, '')}.png`;
+      added.push({ id: crypto.randomUUID(), name, blob: f, url: URL.createObjectURL(f), framing: { ...DEFAULT_FRAMING }, consent: null, status: 'nova', persisted: false });
     }
+    if (problems.length) setErr(problems.join(' · '));
     if (added.length) {
       setRefs((cur) => [...cur, ...added]);
       setSelId(added[0].id);
+      void analyze(added[0]); // analisa automaticamente: o usuário já vê o resultado
     }
   };
 
-  const replaceFile = (files: FileList | null) => {
+  // Arquivos soltos/colados em qualquer lugar da janela chegam aqui
+  useEffect(() => {
+    if (!incoming) return;
+    consumeIncoming();
+    void importFiles(incoming.files, incoming.webDrag);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [incoming]);
+
+  const replaceFile = async (files: FileList | null) => {
     const f = files?.[0];
     if (!f || !sel) return;
-    const problem = validate(f);
+    const problem = await checkImageFile(f);
     if (problem) return setErr(problem);
     URL.revokeObjectURL(sel.url);
     bitmaps.current.delete(sel.id);
-    patch(sel.id, { name: f.name, blob: f, url: URL.createObjectURL(f), framing: { ...DEFAULT_FRAMING }, status: 'nova', report: undefined, prepared: undefined });
+    const next = { ...sel, name: f.name, blob: f, url: URL.createObjectURL(f), framing: { ...DEFAULT_FRAMING }, status: 'nova' as const, report: undefined, prepared: undefined };
+    patch(sel.id, next);
     if (activeRefId === sel.id) activateRef(null);
+    void analyze(next);
   };
 
   const remove = async (r: RefItem) => {
@@ -95,20 +108,19 @@ export function References() {
     if (activeRefId === sel.id) activateRef(null);
   };
 
-  const analyze = async () => {
-    if (!sel) return;
-    setErr(null);
-    patch(sel.id, { status: 'analisando', error: undefined });
+  async function analyze(item: RefItem | null = sel) {
+    if (!item) return;
+    patch(item.id, { status: 'analisando', error: undefined });
     try {
-      const bmp = await getBitmap(sel);
-      const canvas = renderFramed(bmp, sel.framing);
+      const bmp = await getBitmap(item);
+      const canvas = renderFramed(bmp, item.framing);
       const result = await analyzeReference(canvas);
-      if ('mesh' in result) patch(sel.id, { status: 'pronta', report: result.report, prepared: result });
-      else patch(sel.id, { status: 'incompatível', report: result.report, prepared: undefined });
+      if ('mesh' in result) patch(item.id, { status: 'pronta', report: result.report, prepared: result });
+      else patch(item.id, { status: 'incompatível', report: result.report, prepared: undefined });
     } catch (e) {
-      patch(sel.id, { status: 'erro', error: (e as Error).message });
+      patch(item.id, { status: 'erro', error: `${(e as Error).message ?? e}. Os modelos de IA não carregaram: veja a aba Diagnóstico.` });
     }
-  };
+  }
 
   const confirm = () => {
     if (!sel?.prepared || !sel.consent) return;
@@ -132,18 +144,19 @@ export function References() {
               onDragLeave={() => setDrag(false)}
               onDrop={(e) => {
                 e.preventDefault();
+                (e.nativeEvent as DragEvent & { ftsHandled?: boolean }).ftsHandled = true;
                 setDrag(false);
-                importFiles(e.dataTransfer.files);
+                void importFiles(filesFromTransfer(e.dataTransfer), isWebImageDrag(e.dataTransfer));
               }}
               role="button"
               tabIndex={0}
             >
               <Icon name="upload" size={26} />
               <p style={{ margin: '8px 0 2px', fontWeight: 600 }}>Arraste uma foto ou clique para escolher</p>
-              <p className="small" style={{ margin: 0 }}>JPG, PNG, WEBP ou BMP até 25 MB · a imagem fica só na memória</p>
+              <p className="small" style={{ margin: 0 }}>JPG, PNG, WEBP, BMP ou GIF até 25 MB · também pode soltar em qualquer lugar da janela ou colar com Ctrl+V</p>
             </div>
-            <input ref={fileRef} type="file" accept={ACCEPT} multiple hidden onChange={(e) => importFiles(e.target.files)} />
-            <input ref={replaceRef} type="file" accept={ACCEPT} hidden onChange={(e) => replaceFile(e.target.files)} />
+            <input ref={fileRef} type="file" accept={ACCEPT_ATTR} multiple hidden onChange={(e) => { const f = Array.from(e.target.files ?? []); e.target.value = ''; void importFiles(f); }} />
+            <input ref={replaceRef} type="file" accept={ACCEPT_ATTR} hidden onChange={(e) => { void replaceFile(e.target.files); e.target.value = ''; }} />
             {err && <div style={{ marginTop: 12 }}><Notice tone="bad">{err}</Notice></div>}
           </Card>
 
@@ -192,7 +205,7 @@ export function References() {
                   <Slider label="Vertical" value={sel.framing.offsetY} min={-1} max={1} disabled={sel.framing.zoom <= 1} format={(v) => v.toFixed(2)} onChange={(v) => setFraming({ offsetY: v })} />
                 </div>
                 <div className="row" style={{ marginTop: 14 }}>
-                  <button className="btn primary" disabled={sel.status === 'analisando'} onClick={analyze}>
+                  <button className="btn primary" disabled={sel.status === 'analisando'} onClick={() => void analyze()}>
                     {sel.status === 'analisando' ? <div className="spin" /> : <Icon name="sparkles" />} Analisar imagem
                   </button>
                   <button className="btn" onClick={() => setFraming({ ...DEFAULT_FRAMING })}>Restaurar enquadramento</button>

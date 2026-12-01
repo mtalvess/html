@@ -11,7 +11,7 @@ import (
 )
 
 func TestHeadersAndHostCheck(t *testing.T) {
-	root := fstest.MapFS{"index.html": {Data: []byte("<html>ok</html>")}, "wasm/x.wasm": {Data: []byte{0, 'a', 's', 'm'}}}
+	root := fstest.MapFS{"index.html": {Data: []byte("<html>ok</html>")}, "wasm/x.wasm": {Data: []byte{0, 'a', 's', 'm'}}, "assets/a.js": {Data: []byte("1")}}
 	h := newHandler(root, &liveness{})
 
 	req := httptest.NewRequest("GET", "http://127.0.0.1:47615/", nil)
@@ -29,6 +29,15 @@ func TestHeadersAndHostCheck(t *testing.T) {
 	h.ServeHTTP(rec, req)
 	if ct := rec.Header().Get("Content-Type"); ct != "application/wasm" {
 		t.Fatalf("content-type wasm = %q", ct)
+	}
+
+	for _, c := range []struct{ path, want string }{{"/", "text/html; charset=utf-8"}, {"/assets/a.js", "text/javascript; charset=utf-8"}} {
+		req = httptest.NewRequest("GET", "http://127.0.0.1:47615"+c.path, nil)
+		rec = httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		if ct := rec.Header().Get("Content-Type"); ct != c.want {
+			t.Fatalf("%s: content-type = %q", c.path, ct)
+		}
 	}
 
 	req = httptest.NewRequest("GET", "http://evil.example:47615/", nil)

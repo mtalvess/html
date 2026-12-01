@@ -76,6 +76,10 @@ export class Pipeline {
   private tickTimer: number | null = null;
   private listeners = new Set<(s: PipelineState) => void>();
   private moduleRetry: Partial<Record<ModuleName, number>> = {};
+  // Proteção contra GPU que carrega o modelo mas não detecta nada (alguns drivers no Windows)
+  private faceLoadedAt = 0;
+  private faceEverSeen = false;
+  private faceDelegateFallbackDone = false;
   private watchdogStrikes = 0;
   private watchVideoTime = -1;
   settings: Settings;
@@ -170,6 +174,8 @@ export class Pipeline {
       if (m === 'face') {
         this.face?.close();
         this.face = new FaceTracker(await modelRegistry.createFace('VIDEO', 1));
+        this.faceLoadedAt = performance.now();
+        this.faceEverSeen = false;
         this.face.setSmoothing(this.settings.quality.smoothing);
       } else if (m === 'hand') {
         this.hand?.close();
@@ -209,6 +215,39 @@ export class Pipeline {
     window.setTimeout(() => {
       if (this.state.running) void this.loadModule(m).catch(() => this.scheduleModuleRestart(m, new Error('recarga falhou')));
     }, Math.min(10000, 400 * 2 ** attempt));
+  }
+
+  /**
+   * Se o rosto nunca foi encontrado 6 s depois de carregar o modelo em GPU, testa a mesma
+   * imagem na CPU. Se a CPU encontra um rosto, a GPU deste computador está devolvendo
+   * resultados vazios: passa todos os modelos para CPU (uma vez por sessão).
+   */
+  private checkGpuNoDetection(): void {
+    if (this.faceEverSeen || this.faceDelegateFallbackDone || !this.faceLoadedAt) return;
+    if (performance.now() - this.faceLoadedAt < 6000) return;
+    if (modelRegistry.states.get('face')?.delegate !== 'GPU') return;
+    this.faceDelegateFallbackDone = true;
+    const v = this.camera.video;
+    void (async () => {
+      let cpuFinds = false;
+      try {
+        const prev = modelRegistry.forceCpu;
+        modelRegistry.forceCpu = true;
+        const probe = await modelRegistry.createFace('IMAGE', 1);
+        modelRegistry.forceCpu = prev;
+        cpuFinds = probe.detect(v).faceLandmarks.length > 0;
+        probe.close();
+      } catch (e) {
+        this.log('aviso', `Teste de rosto em CPU falhou: ${(e as Error).message}`);
+      }
+      if (cpuFinds && !this.faceEverSeen && this.state.running) {
+        this.log('aviso', 'A GPU deste computador não detectou o rosto, mas a CPU sim: passando a IA para CPU');
+        modelRegistry.forceCpu = true;
+        await this.restartTracking();
+      } else if (!this.faceEverSeen) {
+        this.log('aviso', 'Nenhum rosto encontrado. Fique de frente para a câmera, com o rosto bem iluminado.');
+      }
+    })();
   }
 
   async startTransform(): Promise<void> {
@@ -332,6 +371,8 @@ export class Pipeline {
       if (this.face) {
         try {
           face = this.face.detect(v, now, vw / vh);
+          if (face.present) this.faceEverSeen = true;
+          else this.checkGpuNoDetection();
           st.face = face.inferMs;
         } catch (e) {
           this.face?.close();

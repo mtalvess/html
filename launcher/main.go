@@ -14,6 +14,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"path"
 	"strings"
 	"sync"
 	"time"
@@ -82,8 +83,38 @@ func newHandler(root fs.FS, live *liveness) http.Handler {
 		w.Header().Set("Content-Type", "text/plain")
 		_, _ = w.Write([]byte(appID))
 	})
-	mux.Handle("/", files)
+	mux.Handle("/", fixedTypes(files))
 	return securityHeaders(mux)
+}
+
+// No Windows o pacote mime lê os tipos do Registro, que outros programas podem alterar
+// (ex.: .js como "text/plain"). Com "nosniff" o navegador recusaria o arquivo e a IA não
+// carregaria. Por isso os tipos usados pelo app são fixados aqui, sem depender do sistema.
+var contentTypes = map[string]string{
+	".html":   "text/html; charset=utf-8",
+	".js":     "text/javascript; charset=utf-8",
+	".mjs":    "text/javascript; charset=utf-8",
+	".css":    "text/css; charset=utf-8",
+	".json":   "application/json",
+	".wasm":   "application/wasm",
+	".task":   "application/octet-stream",
+	".tflite": "application/octet-stream",
+	".svg":    "image/svg+xml",
+	".png":    "image/png",
+	".ico":    "image/x-icon",
+}
+
+func fixedTypes(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		p := r.URL.Path
+		if strings.HasSuffix(p, "/") {
+			p += "index.html"
+		}
+		if ct, ok := contentTypes[strings.ToLower(path.Ext(p))]; ok {
+			w.Header().Set("Content-Type", ct)
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 func securityHeaders(next http.Handler) http.Handler {

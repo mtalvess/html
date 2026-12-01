@@ -187,3 +187,23 @@ describe('validação de modelos', () => {
     expect(formatBytes(3758596)).toBe('3.6 MB');
   });
 });
+
+import { looksLikeImage, rejectReason } from '../src/reference/imageImport';
+
+describe('importação de imagem de referência', () => {
+  it('aceita pela extensão quando o Windows não informa o tipo', () => {
+    expect(looksLikeImage('foto.jfif', '')).toBe(true);
+    expect(looksLikeImage('foto.JPG', '')).toBe(true);
+    expect(looksLikeImage('foto.webp', 'application/octet-stream')).toBe(true);
+    expect(rejectReason('foto.jpeg', '', 1000)).toBeNull();
+  });
+  it('aceita pelo tipo mesmo sem extensão (imagem colada)', () => {
+    expect(rejectReason('image', 'image/png', 1000)).toBeNull();
+  });
+  it('recusa com mensagem clara', () => {
+    expect(rejectReason('foto.heic', 'image/heic', 1000)).toMatch(/HEIC/);
+    expect(rejectReason('doc.pdf', 'application/pdf', 1000)).toMatch(/não suportado/);
+    expect(rejectReason('a.png', 'image/png', 30 * 1024 * 1024)).toMatch(/25 MB/);
+    expect(rejectReason('a.png', 'image/png', 0)).toMatch(/vazio/);
+  });
+});
