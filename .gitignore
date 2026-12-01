@@ -11,3 +11,4 @@ public/wasm/
 e2e/fixtures/*.jpg
 e2e/fixtures/*.y4m
 release/
+e2e/fixtures/*.png
