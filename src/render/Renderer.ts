@@ -3,7 +3,7 @@ import type { QualitySettings, TransformMode, ViewMode } from '../core/settings'
 import type { RuntimeParams } from '../performance/Governor';
 import type { ReferenceMesh } from '../transform/referenceMesh';
 import { MESH_POINTS } from '../transform/referenceMesh';
-import { program, target, texture, type Program, type Target } from './gl';
+import { ATTR, program, target, texture, type Program, type Target } from './gl';
 import { FINAL_FS, LINES_FS, LINES_VS, MESH_MASK_FS, MESH_REF_FS, MESH_VS, QUAD_VS } from './shaders';
 
 export const EFFECT_IDS = ['neon', 'cartoon', 'holograma', 'pixel'] as const;
@@ -133,7 +133,7 @@ export class Renderer {
       const q = gl.createBuffer()!;
       gl.bindBuffer(gl.ARRAY_BUFFER, q);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-      const locQ = gl.getAttribLocation(this.pFinal.prog, 'aPos');
+      const locQ = ATTR.aPos;
       gl.enableVertexAttribArray(locQ);
       gl.vertexAttribPointer(locQ, 2, gl.FLOAT, false, 0, 0);
 
@@ -144,27 +144,22 @@ export class Renderer {
       this.bufUv = gl.createBuffer()!;
       this.bufAlpha = gl.createBuffer()!;
       this.bufIdx = gl.createBuffer()!;
-      const bind = (buf: WebGLBuffer, name: string, size: number, data: Float32Array) => {
+      const bind = (buf: WebGLBuffer, loc: number, size: number, data: Float32Array) => {
         gl.bindBuffer(gl.ARRAY_BUFFER, buf);
         gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);
-        for (const p of [this.pMeshRef, this.pMeshMask]) {
-          const loc = gl.getAttribLocation(p.prog, name);
-          if (loc >= 0) {
-            gl.enableVertexAttribArray(loc);
-            gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
-          }
-        }
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
       };
-      bind(this.bufPos, 'aPos', 2, this.posData);
-      bind(this.bufUv, 'aUv', 2, new Float32Array(MESH_POINTS * 2));
-      bind(this.bufAlpha, 'aAlpha', 1, new Float32Array(MESH_POINTS).fill(1));
+      bind(this.bufPos, ATTR.aPos, 2, this.posData);
+      bind(this.bufUv, ATTR.aUv, 2, new Float32Array(MESH_POINTS * 2));
+      bind(this.bufAlpha, ATTR.aAlpha, 1, new Float32Array(MESH_POINTS).fill(1));
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.bufIdx);
 
       // Linhas da tesselação (efeito neon)
       this.vaoLines = gl.createVertexArray()!;
       gl.bindVertexArray(this.vaoLines);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.bufPos);
-      const locL = gl.getAttribLocation(this.pLines.prog, 'aPos');
+      const locL = ATTR.aPos;
       gl.enableVertexAttribArray(locL);
       gl.vertexAttribPointer(locL, 2, gl.FLOAT, false, 0, 0);
       const conn = FaceLandmarker.FACE_LANDMARKS_TESSELATION;

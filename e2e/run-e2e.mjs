@@ -17,8 +17,9 @@ const out = join(root, 'e2e/out');
 mkdirSync(out, { recursive: true });
 const video = join(root, 'e2e/fixtures/face.y4m');
 const portrait = join(root, 'e2e/fixtures/portrait.jpg');
+const refBlue = join(root, 'e2e/fixtures/referencia-azul.jpg'); // mesma foto com vermelho ×0,6 e azul ×1,25
 const bin = join(root, 'release/face-transform-studio-linux');
-for (const f of [video, portrait, bin]) if (!existsSync(f)) throw new Error(`Faltando: ${f}`);
+for (const f of [video, portrait, refBlue, bin]) if (!existsSync(f)) throw new Error(`Faltando: ${f}`);
 
 const results = [];
 let failed = 0;
@@ -252,20 +253,49 @@ await step('Arrastar e soltar: fora da área, arquivo sem tipo (.jfif) e imagem 
   return `${items} imagem(ns) importada(s) e analisada(s) automaticamente`;
 });
 
-await step('Referência: importa, analisa, exige autorização e aplica', async () => {
+await step('Referência: importa, exige autorização e MODIFICA o rosto (medido em pixels)', async () => {
   await page.getByRole('button', { name: 'Referências' }).first().click();
-  await page.locator('input[type=file][multiple]').setInputFiles(portrait);
+  await page.locator('input[type=file][multiple]').setInputFiles(refBlue);
   await page.getByText('Compatível com a transformação por referência.').waitFor({ timeout: 90000 });
   await page.screenshot({ path: join(out, 'referencias-relatorio.png'), fullPage: true });
   const confirm = page.getByRole('button', { name: /Confirmar referência/ });
   assert(await confirm.isDisabled(), 'confirmação deveria exigir autorização');
-  await page.getByText('A foto é minha').click(); // o vídeo de teste é da mesma pessoa da referência
+  await page.getByText('A foto é minha').click();
   await confirm.click();
   await page.getByRole('heading', { name: 'Estúdio' }).waitFor();
-  await sleep(1500);
+  // Desliga o casamento de cor para que a cor trocada da referência apareça como está
+  await page.evaluate(() => {
+    const pl = window.__fts.pipeline;
+    pl.updateSettings({ ...pl.settings, quality: { ...pl.settings.quality, colorMatch: 0, lightMatch: 0 } });
+  });
+  await waitFor(async () => (await S()).track === 'rastreando', 20000, 'rastreando');
+  await sleep(2500);
+  // Média de cor no centro do rosto (pontos do nariz/bochechas), lida do quadro exibido
+  const sample = () => page.evaluate(() => {
+    const pl = window.__fts.pipeline;
+    const o = pl.output;
+    const c = document.createElement('canvas');
+    c.width = o.width; c.height = o.height;
+    const x = c.getContext('2d');
+    x.drawImage(o, 0, 0);
+    const w = o.width, h = o.height;
+    const d = x.getImageData(Math.round(w * 0.42), Math.round(h * 0.38), Math.round(w * 0.16), Math.round(h * 0.16)).data;
+    let r = 0, b = 0, n = 0;
+    for (let i = 0; i < d.length; i += 4) { r += d[i]; b += d[i + 2]; n++; }
+    return { r: r / n, b: b / n };
+  });
+  const transformed = await sample();
+  await page.locator('.stage').screenshot({ path: join(out, 'modo-referencia.png') });
+  await page.getByRole('button', { name: 'Alternar original e transformado' }).click();
+  await sleep(800);
+  const original = await sample();
+  await page.getByRole('button', { name: 'Alternar original e transformado' }).click();
   const has = await page.evaluate(() => window.__fts.pipeline.renderer.hasReference);
   assert(has, 'referência não carregada no renderizador');
-  await page.locator('.stage').screenshot({ path: join(out, 'modo-referencia.png') });
+  const ratioO = original.r / original.b;
+  const ratioT = transformed.r / transformed.b;
+  assert(ratioT < ratioO * 0.75, `a referência não foi aplicada: cor do rosto quase igual à original (R/B ${ratioO.toFixed(2)} → ${ratioT.toFixed(2)})`);
+  return `original R${original.r.toFixed(0)}/B${original.b.toFixed(0)} → transformado R${transformed.r.toFixed(0)}/B${transformed.b.toFixed(0)}`;
 });
 
 await step('Diagnóstico: TESTAR MEU DISPOSITIVO', async () => {

@@ -12,6 +12,8 @@ export function compile(gl: WebGL2RenderingContext, type: number, src: string): 
   return sh;
 }
 
+export const ATTR = { aPos: 0, aUv: 1, aAlpha: 2 } as const;
+
 export interface Program {
   prog: WebGLProgram;
   u: Record<string, WebGLUniformLocation | null>;
@@ -21,6 +23,12 @@ export function program(gl: WebGL2RenderingContext, vs: string, fs: string): Pro
   const p = gl.createProgram()!;
   gl.attachShader(p, compile(gl, gl.VERTEX_SHADER, vs));
   gl.attachShader(p, compile(gl, gl.FRAGMENT_SHADER, fs));
+  // Posições fixas dos atributos: programas diferentes compartilham o mesmo VAO da malha.
+  // Sem isto, cada driver (ex.: Direct3D no Windows) numera os atributos do seu jeito e a
+  // malha da referência lê UV/alfa do buffer errado — a transformação some ou sai errada.
+  gl.bindAttribLocation(p, ATTR.aPos, 'aPos');
+  gl.bindAttribLocation(p, ATTR.aUv, 'aUv');
+  gl.bindAttribLocation(p, ATTR.aAlpha, 'aAlpha');
   gl.linkProgram(p);
   if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(`Falha ao ligar programa: ${gl.getProgramInfoLog(p)}`);
   const u: Record<string, WebGLUniformLocation | null> = {};
